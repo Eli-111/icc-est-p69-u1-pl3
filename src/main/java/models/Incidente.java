@@ -1,5 +1,7 @@
 package models;
 
+import models.ServicioAfectado;
+import java.util.Comparators;
 import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
@@ -47,34 +49,31 @@ public class Incidente implements Comparable<Incidente> {
         return registradoEn;
     }
 
-    //COmparator<Incidente> comparator =
-    private int cantidadDeServicios(){
+    // COmparator<Incidente> comparator =
+    private int cantidadDeServicios() {
         return servicios.size();
     }
 
     @Override
-public int compareTo(Incidente otro) {
-    return Comparator
-        .comparingint(Incidente :: getSeveridad)
-        .thenComparingint(Incidente :: getMinutosRestantes)
-        .thenComparing(Incidente :: cantidadDeServicios()).reversed()
-        .thenComparing((Incidente i) ->{
-            int sumUserA = 0;
-            for(ServicioAfectado servicioAfectado : i.getServicios()){
-                sumUserA += servicioAfectado.usuariosAfectadosTotal();
-            }
-            return sumUserA;
-        })
-        .thenComparing(Incidente :: getCodigo)
-        .compare(this, otro);
-    }
+    public int compareTo(Incidente otro) {
+        if (otro == null) {
+            throw new NullPointerException("El incidente a comparar no puede ser nulo.");
+        }
 
-    return comparador.compare(this, otro);
-}
+        Comparator<Incidente> comparador = Comparator
+                .comparingInt(Incidente::getSeveridad)
+                .thenComparingInt(Incidente::getMinutosRestantes)
+                .thenComparing(Comparator.comparingInt((Incidente i) -> i.getServicios().size()).reversed())
+                .thenComparing(Comparator.comparingLong((Incidente i) -> {
+                    long totalUsuarios = 0L;
+                    for (ServicioAfectado servicio : i.getServicios()) {
+                        totalUsuarios += servicio.usuariosAfectados();
+                    }
+                    return totalUsuarios;
+                }).reversed())
+                .thenComparing(Incidente::getRegistradoEn)
+                .thenComparing(Incidente::getCodigo, String.CASE_INSENSITIVE_ORDER);
 
-    @Override
-    public String toString() {
-        return "%s | severidad=%d | minutos=%d | servicios=%d | fecha=%s"
-                .formatted(codigo, severidad, minutosRestantes, servicios.size(), registradoEn);
+        return comparador.compare(this, otro);
     }
 }
